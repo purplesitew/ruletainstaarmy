@@ -1934,9 +1934,6 @@ setTimeout(async () => {
     // MOSTRAR PREMIO GANADOR
     // ==========================================
 
-    // ==========================================
-// GUARDAR PREMIO EN FIRESTORE
-// ==========================================
 
 await updateDoc(
     doc(db, "participantes", participanteId),
@@ -1944,9 +1941,11 @@ await updateDoc(
         premio: premioGanado,
         seccion: nombrePremio,
         yaJugo: true,
+        accesoEdiciones: true,
         fechaPremio: serverTimestamp()
     }
 );
+
 
 console.log("Premio guardado en Firestore");
 
