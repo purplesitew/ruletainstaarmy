@@ -1828,11 +1828,13 @@ btnGirar.style.pointerEvents = "none";
 // OBTENER DATOS DEL PARTICIPANTE
 // ==========================================
 
+
 const participanteRef = doc(
-    db,
+    dbParticipantes,
     "participantes",
     participanteId
 );
+
 
 const participanteSnap =
     await getDoc(participanteRef);
