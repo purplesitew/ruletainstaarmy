@@ -1911,23 +1911,50 @@ const premios = [
 
 
 
-// ==========================================
-// ELEGIR PREMIO ENTRE LOS 7 BTS
-// ==========================================
 
-const premiosPrueba = premios;
+let resultadoSeguro;
 
-const premioGanador =
-    Math.floor(Math.random() * premiosPrueba.length);
+try {
 
-const premioSeleccionado =
-    premiosPrueba[premioGanador];
+    resultadoSeguro = await solicitarPremioSeguro(
+        participanteId
+    );
 
-const nombrePremio =
-    premioSeleccionado.nombre;
+} catch (error) {
 
-const premioGanado =
-    premioSeleccionado.premio;
+    console.error("Error del Worker:", error);
+
+    alert(
+        "No se pudo registrar el giro. " +
+        "Inténtalo nuevamente."
+    );
+
+    btnGirar.disabled = false;
+    btnGirar.style.pointerEvents = "auto";
+
+    return;
+}
+
+const premioGanador = Number(resultadoSeguro.indice);
+
+if (
+    !Number.isInteger(premioGanador) ||
+    premioGanador < 0 ||
+    premioGanador >= premios.length
+) {
+    alert("El servidor devolvió un premio no válido.");
+
+    btnGirar.disabled = false;
+    btnGirar.style.pointerEvents = "auto";
+    return;
+}
+
+const premioSeleccionado = premios[premioGanador];
+
+const nombrePremio = premioSeleccionado.nombre;
+
+const premioGanado = premioSeleccionado.premio;
+
 
 
 // ==========================================
@@ -2012,16 +2039,7 @@ setTimeout(async () => {
     // ==========================================
 
 
-await updateDoc(
-    doc(db, "participantes", participanteId),
-    {
-        premio: premioGanado,
-        seccion: nombrePremio,
-        yaJugo: true,
-        accesoEdiciones: true,
-        fechaPremio: serverTimestamp()
-    }
-);
+
 
 
 console.log("Premio guardado en Firestore");
@@ -2081,275 +2099,90 @@ cerrarRegistro.addEventListener("click", () => {
 });
 
 
-// ==========================================
-// FORMULARIO DE REGISTRO
-// ==========================================
 
 formRegistro.addEventListener("submit", async (evento) => {
-
     evento.preventDefault();
 
-    
-    // ==========================================
-    // IDENTIFICAR A LA ARMY EN FIREBASE
-    // SIN UTILIZAR LA SESIÓN DEL ADMINISTRADOR
-    // ==========================================
+    const nombre = document
+        .getElementById("nombreUsuario").value.trim();
+
+    const pais = document
+        .getElementById("paisUsuario").value.trim();
+
+    const codigo = document
+        .getElementById("codigoCredencial")
+        .value.trim().toUpperCase().replace(/\s+/g, "");
+
+    if (!nombre || !pais) {
+        alert("Completa tu nombre y país.");
+        return;
+    }
+
+    if (!codigoValido(codigo)) {
+        alert("El código de credencial no es válido.");
+        return;
+    }
 
     try {
+        const usuario = await asegurarSesionParticipante();
 
-        const usuarioArmy =
-            await asegurarSesionParticipante();
-
-        console.log(
-            "💜 Sesión ARMY preparada:",
-            usuarioArmy.uid
+        // Cada sesión tiene su propio registro.
+        // Los registros anteriores no se borran.
+        const referencia = doc(
+            dbParticipantes,
+            "participantes",
+            usuario.uid
         );
+
+        const registro = await getDoc(referencia);
+
+        if (registro.exists()) {
+
+            if (registro.data().codigo !== codigo) {
+                alert(
+                    "Esta sesión ya está vinculada a otra credencial."
+                );
+                return;
+            }
+
+            await updateDoc(referencia, {
+                nombre: nombre,
+                pais: pais
+            });
+
+        } else {
+
+            await setDoc(referencia, {
+                nombre: nombre,
+                codigo: codigo,
+                pais: pais,
+                partidaId: "partida1",
+                ownerUid: usuario.uid,
+                yaJugo: false,
+                fechaRegistro: serverTimestamp()
+            });
+        }
+
+        participanteId = usuario.uid;
+
+        btnGirar.dataset.registrado = "true";
+        btnGirar.setAttribute("aria-disabled", "false");
+
+        modalRegistro.classList.remove("mostrar");
+
+        console.log("💜 ARMY registrada correctamente.");
 
     } catch (error) {
 
-        console.error(
-            "Error de autenticación ARMY:",
-            error
-        );
+        console.error("Error registrando ARMY:", error);
 
         alert(
-            "No se pudo iniciar la sesión de participante. " +
-            "Comprueba tu conexión e inténtalo nuevamente."
+            "No se pudo registrar tu participación. " +
+            "Inténtalo nuevamente."
         );
-
-        return;
     }
-
-
-
-    // ==========================================
-    // OBTENER DATOS
-    // ==========================================
-
-   const nombre =
-    document.getElementById("nombreUsuario").value.trim();
-
-
-const codigoOriginal =
-    document.getElementById("codigoCredencial").value.trim();
-
-  const pais =
-    document.getElementById("paisUsuario").value.trim();
-
-console.log(
-    "PAÍS CAPTURADO EN FORMULARIO:",
-    pais
-);
-
-
-    // ==========================================
-    // COMPROBAR NOMBRE
-    // ==========================================
-
-    if (!nombre) {
-
-        alert("Por favor, escribe tu nombre.");
-
-        return;
-    }
-    
-    if (!pais) {
-
-    alert("Por favor, escribe tu país.");
-
-    return;
-}
-
-
-    // ==========================================
-    // NORMALIZAR CÓDIGO
-    // ==========================================
-
-    const codigo =
-        codigoOriginal.toUpperCase().replace(/\s+/g, "");
-
-
-    // ==========================================
-    // COMPROBAR CÓDIGO
-    // ==========================================
-
-    if (!codigoValido(codigo)) {
-
-        alert(
-            "El código de credencial no es válido.\n\n" +
-            "Revisa que hayas escrito correctamente tu código."
-        );
-
-        return;
-    }
-
-
-    // ==========================================
-// GUARDAR PARTICIPANTE EN FIRESTORE
-// ==========================================
-
-try {
-
-    // ------------------------------------------
-    // Comprobar si el código ya está registrado
-    // en la partida actual
-    // ------------------------------------------
-
-   const participantesRef = collection(dbParticipantes, "participantes");
-
-    const consulta = query(
-        participantesRef,
-        where("codigo", "==", codigo),
-        where("partidaId", "==", "partida1")
-    );
-
-    const resultado = await getDocs(consulta);
-
-
-    // ------------------------------------------
-    // Si ya existe, no permitimos registrarlo otra vez
-    // ------------------------------------------
-
-  if (!resultado.empty) {
-
-    const participanteExistente =
-        resultado.docs[0];
-
-    const datosParticipante =
-        participanteExistente.data();
-
-   
-      // ------------------------------------------
-// ACTUALIZAR DATOS DEL PARTICIPANTE
-// ------------------------------------------
-
-await updateDoc(
-    doc(
-        dbParticipantes,
-        "participantes",
-        participanteExistente.id
-    ),
-    {
-        nombre: nombre,
-        pais: pais
-    }
-);
-
-console.log(
-    "Datos del participante actualizados."
-);
-
-console.log(
-    "Nombre:",
-    nombre
-);
-
-console.log(
-    "País:",
-    pais
-);
-
-    // El participante existe,
-    // pero yaJugo es false.
-    // Puede volver a jugar.
-
-    participanteId =
-        participanteExistente.id;
-
-    console.log(
-        "Participante puede volver a jugar:",
-        participanteId
-    );
-
-} else {
-
- 
-
-    // ------------------------------------------
-    // Crear participante
-    // ------------------------------------------
-
-const participanteDoc = await addDoc(participantesRef, {
-
-    nombre: nombre,
-    codigo: codigo,
-    pais: pais,
-    partidaId: "partida1",
-
-    // Identificar la sesión que creó este registro
-    ownerUid: authParticipantes.currentUser.uid,
-
-    yaJugo: false,
-    fechaRegistro: serverTimestamp()
-
 });
 
-
-participanteId = participanteDoc.id;
-
-    // ------------------------------------------
-    // Confirmación
-    // ------------------------------------------
-
-    console.log("Participante guardado en Firestore");
-
-    console.log("Nombre:", nombre);
-
-    console.log("Código:", codigo);
-
-     console.log("País:", pais);
-
-}
-
-} catch (error) {
-
-   console.error(
-    "Error al guardar el participante:",
-    error
-);
-
-console.error(
-    "Código del error:",
-    error.code
-);
-
-console.error(
-    "Mensaje del error:",
-    error.message
-);
-
-    alert(
-        "No se pudo completar el registro. " +
-        "Revisa tu conexión e inténtalo nuevamente."
-    );
-
-    return;
-}
-
-
-    // ==========================================
-    // USUARIO REGISTRADO
-    // ==========================================
-
-    btnGirar.dataset.registrado = "true";
-
-
-    btnGirar.setAttribute(
-        "aria-disabled",
-        "false"
-    );
-
-
-    // Cerramos la ventana.
-
-    modalRegistro.classList.remove("mostrar");
-
-
-    console.log(
-        "Registro completado. El usuario puede jugar."
-    );
-
-});
 
 // ==========================================
 // INSTALACIÓN DE LA PWA
