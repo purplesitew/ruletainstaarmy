@@ -1724,6 +1724,42 @@ function codigoValido(codigo) {
 
 
  // ==========================================
+ // CONEXIÓN SEGURA CON CLOUDFLARE
+ // RESULTADOS DE RULETA INSTA ARMY
+ // ==========================================
+
+const URL_RESULTADOS_ARMY =
+    "https://ruleta-resultados-army.armyinsta80.workers.dev/girar";
+
+async function solicitarPremioSeguro(idParticipante) {
+
+    const usuario = await asegurarSesionParticipante();
+
+    const token = await usuario.getIdToken();
+
+    const respuesta = await fetch(URL_RESULTADOS_ARMY, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+            participanteId: idParticipante
+        })
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok || datos.ok !== true) {
+        throw new Error(
+            datos.error || "No se pudo registrar el premio."
+        );
+    }
+
+    return datos;
+}
+
+ // ==========================================
  // BOTÓN GIRAR RULETA
  // GIROS ILIMITADOS
  // ==========================================
@@ -2230,21 +2266,21 @@ console.log(
     // Crear participante
     // ------------------------------------------
 
-    const participanteDoc = await addDoc(participantesRef, {
+const participanteDoc = await addDoc(participantesRef, {
 
     nombre: nombre,
-
     codigo: codigo,
-
     pais: pais,
-
     partidaId: "partida1",
 
-    yaJugo: false,
+    // Identificar la sesión que creó este registro
+    ownerUid: authParticipantes.currentUser.uid,
 
+    yaJugo: false,
     fechaRegistro: serverTimestamp()
 
 });
+
 
 participanteId = participanteDoc.id;
 
