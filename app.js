@@ -43,6 +43,35 @@ const db = getFirestore(app);
 
 const auth = getAuth(app);
 
+
+ // ==========================================
+ // AUTENTICACIÓN SEPARADA PARA PARTICIPANTES
+ // NO AFECTA AL PANEL DE ADMINISTRADORES
+ // ==========================================
+
+const appParticipantes = initializeApp(
+    firebaseConfig,
+    "participantes-ruleta"
+);
+
+const authParticipantes = getAuth(appParticipantes);
+
+async function asegurarSesionParticipante() {
+
+    await authParticipantes.authStateReady();
+
+    if (authParticipantes.currentUser) {
+        return authParticipantes.currentUser;
+    }
+
+    const resultado = await signInAnonymously(
+        authParticipantes
+    );
+
+    return resultado.user;
+}
+
+
 console.log("Firebase conectado");
 
 
@@ -2020,6 +2049,38 @@ cerrarRegistro.addEventListener("click", () => {
 formRegistro.addEventListener("submit", async (evento) => {
 
     evento.preventDefault();
+
+    
+    // ==========================================
+    // IDENTIFICAR A LA ARMY EN FIREBASE
+    // SIN UTILIZAR LA SESIÓN DEL ADMINISTRADOR
+    // ==========================================
+
+    try {
+
+        const usuarioArmy =
+            await asegurarSesionParticipante();
+
+        console.log(
+            "💜 Sesión ARMY preparada:",
+            usuarioArmy.uid
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Error de autenticación ARMY:",
+            error
+        );
+
+        alert(
+            "No se pudo iniciar la sesión de participante. " +
+            "Comprueba tu conexión e inténtalo nuevamente."
+        );
+
+        return;
+    }
+
 
 
     // ==========================================
