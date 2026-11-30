@@ -1690,11 +1690,16 @@ function codigoValido(codigo) {
 }
 
 
-// ==========================================
-// BOTÓN GIRAR RULETA
-// ==========================================
+
+ // ==========================================
+ // BOTÓN GIRAR RULETA
+ // GIROS ILIMITADOS
+ // ==========================================
+
+let vueltasAcumuladasRuleta = 0;
 
 btnGirar.addEventListener("click", async () => {
+
 
     // ==========================================
     // PASO 1: ABRIR SMARTLINK
@@ -1898,12 +1903,13 @@ const posicionPremio =
     premioGanador * gradosPorPremio;
 
 
-// Giramos hasta colocar el premio
-// frente a la flecha.
+
+vueltasAcumuladasRuleta += vueltas;
 
 const grados =
-    (360 * vueltas) +
+    (360 * vueltasAcumuladasRuleta) +
     (360 - posicionPremio);
+
 
 
 // Hacemos girar la ruleta.
@@ -1968,12 +1974,27 @@ audioFestejo.play().catch(() => {
     );
 });
 
+
 mostrarResultado(
     nombrePremio,
     premioGanado,
     premioGanador
 );
+
+// ==========================================
+// PERMITIR VOLVER A JUGAR
+// ==========================================
+
+btnGirar.disabled = false;
+
+btnGirar.style.pointerEvents = "auto";
+
+// Solicitar nuevamente el registro
+// para iniciar otra participación.
+btnGirar.dataset.registrado = "false";
+
 }, 5000);
+
 
 console.log("La ruleta está girando.");
 
