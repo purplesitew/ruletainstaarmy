@@ -18,11 +18,14 @@ import {
     writeBatch
 } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
 
+
 import {
     getAuth,
     signInWithEmailAndPassword,
+    signInAnonymously,
     signOut
 } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js";
+
 
 const firebaseConfig = {
     apiKey: "AIzaSyDyDugE_7ox6iuMuzXB77fNlnUyw0eNTEY",
