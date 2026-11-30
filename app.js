@@ -55,6 +55,7 @@ const appParticipantes = initializeApp(
 );
 
 const authParticipantes = getAuth(appParticipantes);
+const dbParticipantes = getFirestore(appParticipantes);
 
 async function asegurarSesionParticipante() {
 
@@ -2192,7 +2193,7 @@ try {
     // en la partida actual
     // ------------------------------------------
 
-    const participantesRef = collection(db, "participantes");
+   const participantesRef = collection(dbParticipantes, "participantes");
 
     const consulta = query(
         participantesRef,
@@ -2222,7 +2223,7 @@ try {
 
 await updateDoc(
     doc(
-        db,
+        dbParticipantes,
         "participantes",
         participanteExistente.id
     ),
