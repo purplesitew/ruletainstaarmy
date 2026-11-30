@@ -2094,14 +2094,7 @@ try {
     const datosParticipante =
         participanteExistente.data();
 
-    if (datosParticipante.yaJugo === true) {
-
-        alert(
-            "Este código ya jugó en esta partida."
-        );
-
-        return;
-    }
+   
       // ------------------------------------------
 // ACTUALIZAR DATOS DEL PARTICIPANTE
 // ------------------------------------------
