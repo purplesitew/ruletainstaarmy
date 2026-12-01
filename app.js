@@ -1632,11 +1632,26 @@ cerrarResultado.addEventListener("click", () => {
     }
 
  
+    
     // SEGUNDO TOQUE: abrir WhatsApp Business.
     window.open(
         enlaceWhatsAppBusiness,
         "_blank"
     );
+
+    // Cerrar la imagen del premio.
+    modalResultado.style.display = "none";
+
+    // Preparar la próxima participación.
+    anuncioAbierto = false;
+
+    // Obligar a registrarse nuevamente.
+    btnGirar.dataset.registrado = "false";
+
+    // Activar el botón GIRAR para comenzar de nuevo.
+    btnGirar.disabled = false;
+    btnGirar.style.pointerEvents = "auto";
+
 
     // Cerrar la imagen del premio.
     modalResultado.style.display = "none";
