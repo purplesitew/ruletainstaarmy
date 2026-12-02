@@ -1597,7 +1597,7 @@ const enlaceSmartlink =
     "https://arwf.org/4/48f699d1ce8fdb028c5da863cb56ff61";
 
 const enlaceWhatsAppBusiness =
-    "https://wa.me/message/RBTXILF7PAV4N1";
+    "https://purplesitew.github.io/edicionesespeciales/";
 
 // Recordar el paso actual mientras la página siga abierta.
 let anuncioAbierto = false;
