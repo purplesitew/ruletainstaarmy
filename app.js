@@ -2165,21 +2165,45 @@ formRegistro.addEventListener("submit", async (evento) => {
 
         const registro = await getDoc(referencia);
 
-        if (registro.exists()) {
+      if (registro.exists()) {
 
-            if (registro.data().codigo !== codigo) {
-                alert(
-                    "Esta sesión ya está vinculada a otra credencial."
-                );
-                return;
-            }
+    // ==========================================
+    // ACTUALIZAR DATOS Y CONSERVAR HISTORIAL
+    // ==========================================
 
-            await updateDoc(referencia, {
+    const token = await usuario.getIdToken();
+
+    const respuesta = await fetch(
+        "https://ruleta-resultados-army.armyinsta80.workers.dev/actualizar-registro",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+
+            body: JSON.stringify({
                 nombre: nombre,
-                pais: pais
-            });
+                pais: pais,
+                codigo: codigo
+            })
+        }
+    );
 
-        } else {
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok || resultado.ok !== true) {
+
+        alert(
+            resultado.error ||
+            "No se pudieron actualizar tus datos."
+        );
+
+        return;
+    }
+
+} else {
 
             await setDoc(referencia, {
                 nombre: nombre,
