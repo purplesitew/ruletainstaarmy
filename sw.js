@@ -4,7 +4,7 @@
 // Actualización automática de archivos
 // ==========================================
 
-const CACHE_NAME = "ruleta-pwa-v46";
+const CACHE_NAME = "ruleta-pwa-v47";
 
 const ARCHIVOS = [
     "./",
